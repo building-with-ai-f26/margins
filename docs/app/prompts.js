@@ -208,7 +208,9 @@ ${MS}` },
     const CATS = ['characters', 'plot', 'timeline', 'details'];
     for (const out of outs) for (const f of (out && (out.items || out.findings)) || []) {
       const c0 = String(f.category || '').toLowerCase().trim();
-      const cat = ({ plotlines: 'plot', plotline: 'plot', character: 'characters', detail: 'details', names: 'details', name: 'details' })[c0] || c0;
+      // Round 3 found the AI filing fixes under "spelling" or "punctuation" (words from our own instructions), which were then thrown away.
+      const GRAMMAR = ['spelling', 'punctuation', 'capitalization', 'capitalisation', 'capitals', 'typo', 'typos', 'grammar and punctuation', 'spelling and grammar', 'word choice', 'usage'];
+      const cat = GRAMMAR.includes(c0) ? 'grammar' : ({ plotlines: 'plot', plotline: 'plot', character: 'characters', detail: 'details', names: 'details', name: 'details' })[c0] || c0;
       if (cat === 'grammar') {
         const find = locate(text, String(f.find || ''));
         if (!find || !f.replace || find === f.replace) { dropped++; continue; }

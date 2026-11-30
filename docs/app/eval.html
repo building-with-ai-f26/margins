@@ -54,7 +54,7 @@
     <div class="row">
       <div><label for="em">Margins account email</label><input id="em" type="email" autocomplete="username" /></div>
       <div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" /></div>
-      <div style="flex:0"><button id="run">Run before + after</button></div>
+      <div style="flex:0;white-space:nowrap"><button id="run">Run before + after</button> <button class="sec" id="runAfter">Run after only (20 requests)</button></div>
     </div>
     <p id="status" style="margin:10px 0 0"></p>
   </div>
@@ -64,7 +64,7 @@
   <p style="font-size:13px"><a href="./">← Back to Margins</a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="prompts.js?v=6"></script>
+<script src="prompts.js?v=7"></script>
 <script>
 const AFTER = MarginsAI.current; // the version the live app uses
 // ---------- the 10 test manuscripts and their answer keys ----------
@@ -167,7 +167,7 @@ async function ask(r) {
 async function runOne(t, ver) {
   const reqs = MarginsAI.build(ver, t.text, {});
   const outs = await Promise.all(reqs.map(ask));
-  done++; $('#status').textContent = `Running… ${done} of ${TESTS.length * 2} reviews done.`;
+  done++; $('#status').textContent = `Running… ${done} reviews done.`;
   return { outs, ...score(t, ver, outs) };
 }
 
@@ -241,19 +241,22 @@ function copyResults() {
   navigator.clipboard.writeText(JSON.stringify(out)).then(() => { $('#copy').textContent = 'Copied ✓ — paste it into the chat with Claude'; });
 }
 
+let ONLY = null;
+$('#runAfter').addEventListener('click', () => { ONLY = AFTER; $('#run').click(); });
 $('#run').addEventListener('click', async () => {
   const em = $('#em').value.trim().toLowerCase(), pw = $('#pw').value;
   if (!em || !pw) { $('#status').textContent = 'Enter your Margins email and password.'; return; }
-  $('#run').disabled = true; $('#status').textContent = 'Signing in…';
+  const only = ONLY; ONLY = null;
+  $('#run').disabled = true; $('#runAfter').disabled = true; $('#status').textContent = 'Signing in…';
   const { error } = await sb.auth.signInWithPassword({ email: em, password: pw });
-  if (error) { $('#status').textContent = 'Sign-in failed: ' + error.message; $('#run').disabled = false; return; }
+  if (error) { $('#status').textContent = 'Sign-in failed: ' + error.message; $('#run').disabled = false; $('#runAfter').disabled = false; return; }
   R = { v3: {}, [AFTER]: {} }; spent = 0; done = 0; show(false);
-  const jobs = TESTS.flatMap((t) => ['v3', AFTER].map((v) => [t, v]));
+  const jobs = TESTS.flatMap((t) => (only ? [only] : ['v3', AFTER]).map((v) => [t, v]));
   let next = 0;
   async function worker() { while (next < jobs.length) { const [t, v] = jobs[next++]; R[v][t.id] = await runOne(t, v); show(false); } }
   await Promise.all([worker(), worker(), worker()]);
   $('#status').textContent = 'Done. Take a screenshot of the scorecard, then click "Copy results" and paste them to Claude.';
-  show(true); $('#run').disabled = false; await sb.auth.signOut();
+  show(true); $('#run').disabled = false; $('#runAfter').disabled = false; await sb.auth.signOut();
 });
 </script>
 </body>
