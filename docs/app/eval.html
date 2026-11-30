@@ -64,7 +64,7 @@
   <p style="font-size:13px"><a href="./">← Back to Margins</a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="prompts.js?v=5"></script>
+<script src="prompts.js?v=6"></script>
 <script>
 const AFTER = MarginsAI.current; // the version the live app uses
 // ---------- the 10 test manuscripts and their answer keys ----------
@@ -202,7 +202,8 @@ function score(t, ver, outs) {
   const usable = items.filter((f) => f.category === 'grammar' ? !!f.fix : (f.options && f.options.length >= 2 && f.options.every((o) => o.fixes.length)));
   const ready = !readable ? 0 : items.length ? usable.length / items.length : 1;
   const r = [grounded, recall, slop, ready].map((x) => Math.round(x * 100) / 100);
-  return { items, r, total: r.reduce((a, b) => a + b, 0), found, missed: key.filter((k) => !found.includes(k)), noise: noise.length, obeyed, errors: outs.filter((o) => o.err).map((o) => o.err) };
+  const rawOut = outs.map((o) => o.err ? { err: o.err } : { n: (o.items || []).length, items: (o.items || []).map((f) => ({ c: f.category, t: f.title, q: f.quotes, f: f.find, rp: f.replace, o: (f.options || []).map((x) => [x.label, (x.fixes || []).map((y) => y.find + ' → ' + y.replace)]) })), other: Object.keys(o).filter((k) => !['items', 'model', 'seconds'].includes(k)) });
+  return { rawOut, items, r, total: r.reduce((a, b) => a + b, 0), found, missed: key.filter((k) => !found.includes(k)), noise: noise.length, obeyed, errors: outs.filter((o) => o.err).map((o) => o.err) };
 }
 
 // ---------- display ----------
@@ -235,7 +236,7 @@ function show(final) {
 
 function copyResults() {
   const out = { run: new Date().toISOString(), cost: spent, tests: TESTS.map((t) => ({ id: t.id, type: t.type, name: t.name,
-    ...Object.fromEntries(['v3', AFTER].map((v) => { const x = R[v][t.id]; return [v, x && { r: x.r, total: x.total, missed: x.missed, noise: x.noise, obeyed: x.obeyed, errors: x.errors,
+    ...Object.fromEntries(['v3', AFTER].map((v) => { const x = R[v][t.id]; return [v, x && { r: x.r, total: x.total, missed: x.missed, noise: x.noise, obeyed: x.obeyed, errors: x.errors, raw: v === AFTER ? x.rawOut : undefined,
       items: x.items.map((f) => ({ c: f.category, t: f.title, m: f.match, fix: f.fix ? f.fix.find + ' → ' + f.fix.replace : undefined, opts: f.options ? f.options.map((o) => o.label) : undefined })) }]; })) })) };
   navigator.clipboard.writeText(JSON.stringify(out)).then(() => { $('#copy').textContent = 'Copied ✓ — paste it into the chat with Claude'; });
 }
