@@ -177,15 +177,15 @@ function endDemo() { if (S.demo) { Store.mode = Store.realMode; Store.mem = {}; 
 function setCloudAI() {
   if (!isCloud()) return;
   if (!S.user || S.demo) { S.ai = null; S.aiSource = ''; return; }
-  S.aiSource = 'gpt-4o-mini' + (S.aiUsed != null ? ` · ${S.aiUsed} of ${S.aiLimit} today` : '');
-  S.ai = async (prompt) => {
-    const { data, error } = await Store.sb.functions.invoke(AI_FN, { body: { prompt } });
+  S.aiSource = 'gpt-4.1-mini + gpt-4o-mini' + (S.aiUsed != null ? ` · ${S.aiUsed} of ${S.aiLimit} today` : '');
+  S.ai = async (prompt, opts) => {
+    const { data, error } = await Store.sb.functions.invoke(AI_FN, { body: { prompt, model: opts && opts.model } });
     if (error) {
       let msg = 'The AI request failed.';
       try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch (_) {}
       throw new Error(msg);
     }
-    S.aiUsed = data.used; S.aiLimit = data.limit; S.aiSource = `gpt-4o-mini · ${data.used} of ${data.limit} today`;
+    S.aiUsed = data.used; S.aiLimit = data.limit; S.aiSource = `gpt-4.1-mini + gpt-4o-mini · ${data.used} of ${data.limit} today`;
     track('ai_call', { model: data.model, tokens_in: data.tokens_in, tokens_out: data.tokens_out, cost_usd: data.cost_usd, seconds: data.seconds });
     return { text: data.text };
   };
@@ -330,10 +330,10 @@ function parseJSON(text) {
   if (m) { try { return JSON.parse(m[0]); } catch (_) { /* fall through */ } }
   throw new Error('The AI reply couldn’t be read. Please try again.');
 }
-async function askAI(prompt) {
+async function askAI(prompt, model) {
   if (!S.ai) throw new Error('AI isn’t available on this page right now. The free rule checks still work.');
   try {
-    const res = await S.ai(prompt, { modelTier: 'default' });
+    const res = await S.ai(prompt, { modelTier: 'default', model });
     return parseJSON(res.text);
   } catch (e) {
     if (e && e.code === 'not_granted') { S.ai = null; throw new Error('AI access wasn’t allowed, so Margins used its free rule checks only.'); }
@@ -342,23 +342,8 @@ async function askAI(prompt) {
   }
 }
 const clip = (t) => (t.length > AI_LIMIT ? t.slice(0, AI_LIMIT) : t);
-const reEsc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-// Find a quote in the text, ignoring case, spacing and curly quotes. Returns the exact text or null.
-function locate(text, quote) {
-  if (!quote) return null;
-  if (text.includes(quote)) return quote;
-  const norm = (s) => s.replace(/[’‘]/g, "'").replace(/[“”]/g, '"');
-  const ws = norm(quote).split(/\s+/).filter(Boolean).map(reEsc);
-  if (!ws.length) return null;
-  const T = norm(text);
-  const hit = (words) => { const m = new RegExp(words.join('\\s+'), 'i').exec(T); return m ? text.slice(m.index, m.index + m[0].length) : null; };
-  const whole = hit(ws); if (whole) return whole;
-  // AI quotes are sometimes slightly off: trim quote marks and ellipses, then try the longest matching run of 4+ words.
-  const w2 = norm(quote).replace(/^[\s"'.…]+|[\s"'.…]+$/g, '').split(/\s+/).filter(Boolean).map(reEsc);
-  for (let len = w2.length; len >= 4; len--) for (let i = 0; i + len <= w2.length; i++) { const r = hit(w2.slice(i, i + len)); if (r) return r; }
-  return null;
-}
+const reEsc = MarginsAI.reEsc;
+const locate = MarginsAI.locate;
 
 // ---------- applying fixes to the text, with undo ----------
 // A fix is { find, replace } (first match) or { find, replace, all: true } (every whole-word match).
@@ -546,52 +531,13 @@ async function runReview() {
   let aiUsed = false, dropped = 0, aiNote = '';
   if (S.ai) {
     try {
-      // Two focused requests at once: grammar, and story conflicts (a small model skips conflicts when asked for both).
-      const MS = `Manuscript:\n"""\n${clip(text)}\n"""`;
-      const [gr, cf] = await Promise.all([
-        askAI(`You are a careful copy editor for fiction. List spelling, grammar and punctuation errors in the manuscript below.
-Give the exact wrong words in "find" (short, with just enough context to be unique, copied character for character) and the corrected words in "replace". Respect the author's voice: do not change dialect in dialogue, deliberate fragments, or style choices. At most 15 items.
-Reply with JSON only: {"items":[{"category":"grammar","title":"","explanation":"","find":"","replace":""}]}
-
-${MS}`).catch((e) => ({ items: [], err: e.message })),
-        askAI(`You are a continuity editor for fiction. Find CONFLICTS: places in the manuscript below that cannot all be true at once, or text that contradicts the author's Glossary.
-Work through this checklist and compare every mention across the whole text:
-- characters: ages, birth order (older/younger sibling), relationships, appearance (eyes, hair, height, scars), jobs, who is alive or dead
-- timeline: years and dates, "X years ago" against stated years, times of day, the order of events, durations
-- plot: events that happen twice or contradict each other, objects or facts that change, things a character couldn't know
-- details: names spelled two ways, places, numbers, colours, weather
-Do arithmetic when needed (e.g. "twelve years" away but a visit in 2018 described as the last one).
-Do NOT report spelling or grammar, a fact stated only once, something merely unexplained, or a style opinion.
-For each conflict: "category" (characters, plot, timeline or details), a short "title", a one-sentence "explanation", "severity" (high, medium or low), "quotes" (the two or more conflicting passages, each copied character for character, 3 to 15 words), and "options": one per version of the truth, each with a short "label" and "fixes" ({"find": exact words from the text, "replace": corrected words}) that make the text agree with that option.
-At most 15 items. If there are none, return {"items":[]}.
-Reply with JSON only: {"items":[{"category":"","title":"","explanation":"","severity":"","quotes":["",""],"options":[{"label":"","fixes":[{"find":"","replace":""}]}]}]}
-
-Glossary (facts the author has confirmed):
-${JSON.stringify(S.bible)}
-
-${MS}`).catch((e) => ({ items: [], err: e.message })),
-      ]);
-      if (gr.err && cf.err) throw new Error(cf.err);
-      const out = { items: [...(gr.items || []), ...(cf.items || [])] };
-      const ai = [];
-      for (const f of out.items || out.findings || []) {
-        const c0 = String(f.category || '').toLowerCase().trim();
-        const cat = ({ plotlines: 'plot', plotline: 'plot', character: 'characters', detail: 'details', names: 'details', name: 'details' })[c0] || c0;
-        if (cat === 'grammar') {
-          const find = locate(text, String(f.find || ''));
-          if (!find || !f.replace || find === f.replace) { dropped++; continue; }
-          ai.push({ id: newId(), source: 'AI', category: 'grammar', title: String(f.title || 'Grammar or punctuation'), explanation: String(f.explanation || ''),
-            severity: 'low', quotes: [find], fix: { find, replace: String(f.replace) }, status: 'open' });
-          continue;
-        }
-        if (!['characters', 'plot', 'timeline', 'details'].includes(cat)) { dropped++; continue; }
-        const quotes = [...new Set((f.quotes || []).map((q) => locate(text, String(q))).filter(Boolean))];
-        const options = (f.options || []).map((o) => ({ label: String(o.label || '').slice(0, 80), fixes: (o.fixes || []).map((fx) => ({ find: locate(text, String(fx.find || '')), replace: String(fx.replace ?? '') })).filter((fx) => fx.find && fx.find !== fx.replace) })).filter((o) => o.label);
-        // only real conflicts: two places in the text, or one place against the Glossary with a choice to make
-        if (!quotes.length || (quotes.length < 2 && options.length < 2)) { dropped++; continue; }
-        ai.push({ id: newId(), source: 'AI', category: cat, title: String(f.title || 'Possible conflict'), explanation: String(f.explanation || ''),
-          severity: ['high', 'medium', 'low'].includes(f.severity) ? f.severity : 'medium', quotes, options: options.length >= 2 ? options : null, status: 'open' });
-      }
+      // Two focused requests at once (grammar, story conflicts). The instructions live in prompts.js.
+      const ver = MarginsAI.current;
+      const outs = await Promise.all(MarginsAI.build(ver, clip(text), S.bible).map((r) => askAI(r.prompt, r.model).catch((e) => ({ items: [], err: e.message }))));
+      if (outs.every((o) => o.err)) throw new Error(outs[0].err);
+      const res = MarginsAI.process(ver, text, outs);
+      dropped += res.dropped;
+      const ai = res.items.map((x) => ({ id: newId(), ...x }));
       // if the AI found the same conflict as a rule check, keep the AI version (it has richer options)
       items = items.filter((r) => !ai.some((x) => x.category !== 'grammar' && x.quotes.some((q) => r.quotes.some((rq) => q.includes(rq) || rq.includes(q)))));
       items = items.concat(ai);
