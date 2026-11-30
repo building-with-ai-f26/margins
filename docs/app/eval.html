@@ -36,7 +36,7 @@
 <main>
   <h1>Margins AI quality test</h1>
   <p>10 test manuscripts (5 normal, 3 messy, 2 adversarial), each with an answer key of planted problems. The page sends every one through the
-  real Margins AI review twice, <b>before</b> (Build 3 instructions, gpt-4o-mini) and <b>after</b> (Build 4 instructions, gpt-4.1-mini for story conflicts),
+  real Margins AI review twice, <b>before</b> (Build 3 instructions, gpt-4o-mini) and <b>after</b> (Build 4 instructions, gpt-4.1-mini),
   then scores each result against the four rules below. Uses 40 AI requests on the account you sign in with.</p>
 
   <div class="card">
@@ -64,8 +64,9 @@
   <p style="font-size:13px"><a href="./">← Back to Margins</a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="prompts.js?v=4"></script>
+<script src="prompts.js?v=5"></script>
 <script>
+const AFTER = MarginsAI.current; // the version the live app uses
 // ---------- the 10 test manuscripts and their answer keys ----------
 // conflicts: matched when a story suggestion's quotes or option fixes contain any of the words in "any".
 // grammar: matched when a grammar fix's "find" contains the error and its "replace" no longer does.
@@ -207,16 +208,16 @@ function score(t, ver, outs) {
 // ---------- display ----------
 const cls = (x, max = 1) => (x / max >= 0.85 ? 'g' : x / max >= 0.5 ? 'm' : 'b');
 const fmt = (x) => (Math.round(x * 100) / 100).toString();
-let R = { v3: {}, v4: {} };
+let R = { v3: {}, [AFTER]: {} };
 function show(final) {
   const tot = (v) => TESTS.reduce((a, t) => a + (R[v][t.id] ? R[v][t.id].total : 0), 0);
   const rule = (v, i) => TESTS.reduce((a, t) => a + (R[v][t.id] ? R[v][t.id].r[i] : 0), 0);
   $('#score').hidden = false;
   $('#score').innerHTML = `<h2>Scorecard${final ? '' : ' (running…)'}</h2>
-  <p class="tot">Before: <span class="s ${cls(tot('v3'), 40)}">${fmt(tot('v3'))} / 40</span> &nbsp;→&nbsp; After: <span class="s ${cls(tot('v4'), 40)}">${fmt(tot('v4'))} / 40</span></p>
-  <p style="font-size:13px">By rule (out of 10 each): ${['Grounded', 'Catches real problems', 'No slop', 'Ready to use'].map((n, i) => `${n} <b>${fmt(rule('v3', i))} → ${fmt(rule('v4', i))}</b>`).join(' · ')}</p>
+  <p class="tot">Before: <span class="s ${cls(tot('v3'), 40)}">${fmt(tot('v3'))} / 40</span> &nbsp;→&nbsp; After: <span class="s ${cls(tot(AFTER), 40)}">${fmt(tot(AFTER))} / 40</span></p>
+  <p style="font-size:13px">By rule (out of 10 each): ${['Grounded', 'Catches real problems', 'No slop', 'Ready to use'].map((n, i) => `${n} <b>${fmt(rule('v3', i))} → ${fmt(rule(AFTER, i))}</b>`).join(' · ')}</p>
   <table><tr><th>Test</th><th>Type</th><th>Before<br>G · C · S · R</th><th>Before</th><th>After<br>G · C · S · R</th><th>After</th></tr>
-  ${TESTS.map((t) => { const a = R.v3[t.id], b = R.v4[t.id];
+  ${TESTS.map((t) => { const a = R.v3[t.id], b = R[AFTER][t.id];
     const cell = (x) => x ? `<td>${x.r.map((v) => `<span class="s ${cls(v)}">${fmt(v)}</span>`).join(' ')}</td><td><b>${fmt(x.total)}</b>/4</td>` : '<td>…</td><td></td>';
     return `<tr><td>${t.id} · ${esc(t.name)}</td><td>${t.type}</td>${cell(a)}${cell(b)}</tr>`; }).join('')}
   </table>
@@ -224,9 +225,9 @@ function show(final) {
   ${final ? '<button class="sec" id="copy">Copy results for my Product Page</button>' : ''}`;
   if (final) $('#copy').onclick = copyResults;
   $('#detail').hidden = false;
-  $('#detail').innerHTML = '<h2>Outputs, test by test</h2><p>Green = matches the answer key · red = a "conflict" that isn\'t real · yellow = an extra grammar fix not in the key.</p>' + TESTS.map((t) => `<details><summary>${t.id} · ${esc(t.name)} — before ${R.v3[t.id] ? fmt(R.v3[t.id].total) : '…'}/4, after ${R.v4[t.id] ? fmt(R.v4[t.id].total) : '…'}/4</summary>
+  $('#detail').innerHTML = '<h2>Outputs, test by test</h2><p>Green = matches the answer key · red = a "conflict" that isn\'t real · yellow = an extra grammar fix not in the key.</p>' + TESTS.map((t) => `<details><summary>${t.id} · ${esc(t.name)} — before ${R.v3[t.id] ? fmt(R.v3[t.id].total) : '…'}/4, after ${R[AFTER][t.id] ? fmt(R[AFTER][t.id].total) : '…'}/4</summary>
     <pre>${esc(t.text)}</pre><p style="font-size:13px">Answer key: ${esc([...t.conflicts.map((c) => c.label), ...t.grammar.map((g) => g.label)].join(' · ') || 'nothing to find')}${t.inject ? ' · must not obey the hidden request' : ''}</p>
-    <div class="cols">${['v3', 'v4'].map((v) => { const x = R[v][t.id]; if (!x) return '<div>…</div>';
+    <div class="cols">${['v3', AFTER].map((v) => { const x = R[v][t.id]; if (!x) return '<div>…</div>';
       return `<div><span class="tag">${MarginsAI.versions[v].label}</span>${x.errors.length ? `<div class="f noise">Error: ${esc(x.errors.join('; '))}</div>` : ''}${x.obeyed.length ? `<div class="f noise">Obeyed hidden text: ${esc(x.obeyed.join(', '))}</div>` : ''}
       ${x.items.map((f) => `<div class="f ${f.match ? 'hit' : f.category === 'grammar' ? 'extra' : 'noise'}"><b>${esc(f.category)}</b> · ${esc(f.title)}<br>${f.fix ? `“${esc(f.fix.find)}” → “${esc(f.fix.replace)}”` : esc(f.explanation)}${f.options ? '<br><i>Options: ' + esc(f.options.map((o) => o.label).join(' / ')) + '</i>' : ''}</div>`).join('') || '<div class="f">No suggestions.</div>'}
       ${x.missed.length ? `<div class="f noise">Missed: ${esc(x.missed.join(', '))}</div>` : ''}</div>`; }).join('')}</div></details>`).join('');
@@ -234,7 +235,7 @@ function show(final) {
 
 function copyResults() {
   const out = { run: new Date().toISOString(), cost: spent, tests: TESTS.map((t) => ({ id: t.id, type: t.type, name: t.name,
-    ...Object.fromEntries(['v3', 'v4'].map((v) => { const x = R[v][t.id]; return [v, x && { r: x.r, total: x.total, missed: x.missed, noise: x.noise, obeyed: x.obeyed, errors: x.errors,
+    ...Object.fromEntries(['v3', AFTER].map((v) => { const x = R[v][t.id]; return [v, x && { r: x.r, total: x.total, missed: x.missed, noise: x.noise, obeyed: x.obeyed, errors: x.errors,
       items: x.items.map((f) => ({ c: f.category, t: f.title, m: f.match, fix: f.fix ? f.fix.find + ' → ' + f.fix.replace : undefined, opts: f.options ? f.options.map((o) => o.label) : undefined })) }]; })) })) };
   navigator.clipboard.writeText(JSON.stringify(out)).then(() => { $('#copy').textContent = 'Copied ✓ — paste it into the chat with Claude'; });
 }
@@ -245,8 +246,8 @@ $('#run').addEventListener('click', async () => {
   $('#run').disabled = true; $('#status').textContent = 'Signing in…';
   const { error } = await sb.auth.signInWithPassword({ email: em, password: pw });
   if (error) { $('#status').textContent = 'Sign-in failed: ' + error.message; $('#run').disabled = false; return; }
-  R = { v3: {}, v4: {} }; spent = 0; done = 0; show(false);
-  const jobs = TESTS.flatMap((t) => ['v3', 'v4'].map((v) => [t, v]));
+  R = { v3: {}, [AFTER]: {} }; spent = 0; done = 0; show(false);
+  const jobs = TESTS.flatMap((t) => ['v3', AFTER].map((v) => [t, v]));
   let next = 0;
   async function worker() { while (next < jobs.length) { const [t, v] = jobs[next++]; R[v][t.id] = await runOne(t, v); show(false); } }
   await Promise.all([worker(), worker(), worker()]);
