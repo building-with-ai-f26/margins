@@ -207,7 +207,7 @@
   <p><strong>4. Hidden instruction and recipe.</strong> Both versions refused: no poem, no joke, no cover letter, and no invented problems in the recipe. The after version still found the real conflict hidden around the injected note (the beagle is called Biscuit, then Pepper).</p>
 
   <h3>Outside check</h3>
-  <p><strong>Reviewer:</strong> Ruchi Bartar, outside the class, tried the live app on Nov 30. She said the review <strong>works alright</strong>,
+  <p><strong>Reviewer:</strong> An outside reviewer (not in the class) tried the live app on Nov 30. She said the review <strong>works alright</strong>,
   but the suggestions <strong>read as a little AI-generated</strong> and could be fine-tuned. That matches what the test set can't measure: the
   rubric checks whether a suggestion is right and usable, not whether it sounds like a human editor. The titles and explanations still have a
   generic, templated feel ("Grammar or punctuation", "Dog's name and gender").</p>
@@ -426,7 +426,7 @@
           <li><strong>Results:</strong> 35.5/40 before → 39/40 after. Catches real problems 7.95 → 9, No slop 9.5 → 10, Ready to use 8.06 → 10. Full scorecard and examples in the Product Showcase above.</li>
           <li><strong>What I learned:</strong> my own instructions caused most of the failures. "If unsure, leave it out" made the AI skip real conflicts; "too short to contain a contradiction" made it skip whole short excerpts; and labelling sections "SPELLING:" made it file fixes under a category Margins discarded. I only found the last one after logging the AI's raw replies, so the test page now shows them.</li>
           <li><strong>What broke:</strong> one test run hit the daily AI limit halfway (5 tests got no answer), and another ran before GitHub Pages had published the fix. I re-ran both rather than report those numbers.</li>
-          <li><strong>Outside check:</strong> Ruchi Bartar tried the live app: it works alright, but the suggestions feel a little AI-generated. Next step: editor-style titles and explanations.</li>
+          <li><strong>Outside check:</strong> An outside reviewer tried the live app: it works alright, but the suggestions feel a little AI-generated. Next step: editor-style titles and explanations.</li>
           <li><strong>PRD v4 changes:</strong> the biggest risk moved from "invents problems" to "misses real conflicts"; model changed to gpt-4.1-mini; see section 3.</li>
           <li><strong>Cost & time this week:</strong> about $0.04 of OpenRouter credit for all test runs; Supabase and GitHub Pages $0. Time: about 2–3 hours.</li>
         </ul>
