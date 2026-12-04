@@ -14,6 +14,7 @@
 | `docs/app/index.html` | The Margins app: page layout and styles (includes PostHog) |
 | `docs/app/margins.js` | App logic: manuscript drafts and version history, Glossary, AI requests, the tabbed Suggestions panel, saving |
 | `docs/app/security-test.html` | Security test: Account B and a signed-out visitor try to read, change and delete Account A's work; every attempt should be refused |
+| `docs/app/vendor/` | Pinned copies of the two outside libraries the app runs: supabase-js 2.120.0 and mammoth 1.13.0. Served from our own site so a CDN change can't affect Margins |
 | `docs/app/checker.js` | Free rule-based continuity checks (eye/hair colour, ages, name spellings, timeline slips) |
 | `supabase/schema.sql` | Database tables, row-level security policies and the AI usage counter (reference copy of what was run in Supabase) |
 | `supabase/functions/smart-task/index.ts` | The AI function deployed in Supabase: checks sign-in, 30 requests per person per day, calls OpenRouter with the secret key |
@@ -70,6 +71,8 @@ Stop and ask the human before you:
 - Add, rotate or move any API key or secret, or put any key in the page that isn't a publishable key.
 - Deploy or change the `smart-task` function, or add a new paid service, model or dependency.
 - Change PostHog setup or what session replay records.
+- Add or update an outside library, or load any new script from another site (run `npm audit` first and pin the exact version in `docs/app/vendor/`).
+- Run any SQL in Supabase before a fresh backup (Table Editor → `docs` → Export as CSV, kept off GitHub).
 - Change the look of the Product Page or app (fonts, colours, layout).
 - Upload or commit anything to GitHub on the human's behalf.
 
