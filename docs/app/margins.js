@@ -1016,7 +1016,7 @@ function loadMammoth() {
   if (window.mammoth) return Promise.resolve();
   return (mammothLoading ||= new Promise((ok, fail) => {
     const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+    s.src = 'vendor/mammoth-1.13.0.browser.min.js';
     s.onload = ok; s.onerror = () => fail(new Error('Couldn’t load the Word reader. Save the file as .txt and try again.'));
     document.head.append(s);
   }));
