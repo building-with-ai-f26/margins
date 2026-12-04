@@ -42,3 +42,22 @@ begin
 end $$;
 revoke all on function public.use_ai_call() from public, anon;
 grant execute on function public.use_ai_call() to authenticated;
+
+-- Per-account save limit (Build 3 fix, Dec 4): at most 3,000 saved items and 25 MB per account.
+create or replace function public.docs_save_limit() returns trigger
+language plpgsql set search_path = public as $$
+declare n int; total bigint;
+begin
+  select count(*), coalesce(sum(pg_column_size(data)), 0) into n, total
+    from public.docs where user_id = new.user_id and path <> new.path;
+  if n >= 3000 then
+    raise exception 'Save limit reached: each Margins account can keep up to 3,000 saved items.';
+  end if;
+  if total + pg_column_size(new.data) > 25000000 then
+    raise exception 'Save limit reached: each Margins account can store up to 25 MB.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists docs_save_limit on public.docs;
+create trigger docs_save_limit before insert or update on public.docs
+  for each row execute function public.docs_save_limit();
