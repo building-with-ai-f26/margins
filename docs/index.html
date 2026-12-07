@@ -161,11 +161,11 @@
   <h2>Product Showcase (Prototype / Live App / 2-Min Video)</h2>
 
   <p>
-    <strong>Current Status:</strong> Build 4 — live, and tested for output quality (Track A): the AI review scores 39/40 on a 10-manuscript test set, up from 35.5/40.
+    <strong>Current Status:</strong> Build 5 — shipped. Live on Netlify at <a href="https://margins-editor.netlify.app/app/">margins-editor.netlify.app/app</a>, with accounts and AI on Supabase, a $2 AI spending cap, logs, a tested rollback (under 5 seconds), and a review that scores 39/40 on the AI quality test.
     Authors create an account, add a manuscript, scan it into a Glossary of characters and plotlines, and run a review
     that sorts real conflicts into five tabs (Grammar &amp; punctuation, Characters, Plot, Timeline, Details &amp; names),
     each with options that fix the text in one click.<br />
-    <strong>Demo:</strong> <a href="app/" onclick="window.posthog && posthog.capture('clicked_try_product', {from: 'showcase'})">Open the Margins app</a>.
+    <strong>Demo:</strong> <a href="app/" onclick="window.posthog && posthog.capture('clicked_try_product', {from: 'showcase'})">Open the Margins app</a>. Live at <a href="https://margins-editor.netlify.app/app/">margins-editor.netlify.app/app</a> (hosted on Netlify; also mirrored on GitHub Pages).
     Create an account (email + password) to save your work and use the AI review (30 reviews a day), or click <strong>See how it works</strong> to try a no-sign-in demo with up to 1,000 words.
     Security audit: <a href="https://github.com/building-with-ai-f26/margins/blob/main/SECURITY.md">SECURITY.md</a> · <a href="app/security-test.html">Live security test</a> · <a href="app/eval.html">AI quality test</a>.
   </p>
@@ -173,6 +173,27 @@
   <p class="meta">
     This page and the Margins app use PostHog analytics, which may record visits (including session replays) to help improve the product.
   </p>
+
+  <h3>2-minute demo</h3>
+  <video src="margins-demo.mp4" controls preload="metadata" playsinline style="width:100%; border:1px solid #e5e7eb; border-radius:8px; margin-bottom:8px;"></video>
+  <p class="meta">1 min 51 s, captioned. The problem (a character whose eyes change colour between chapters), a run of the live app (review, tabs, highlights, one-click fix, PostHog), and the test evidence (AI quality scorecard, security test, rollback, runtime logs, spending cap). The app scenes are real screenshots of the live site.</p>
+
+  <h3>Build 5: Shipping Margins</h3>
+  <p><strong>Hosting.</strong> The app and this page are hosted on <strong>Netlify</strong> at
+    <a href="https://margins-editor.netlify.app/">margins-editor.netlify.app</a> (and still mirrored on GitHub Pages). Sign-in, the database and the AI function run on <strong>Supabase</strong>.
+    Netlify couldn't connect to the GitHub repo directly (the repo belongs to the course organization, so GitHub asked an owner to approve it), so each release is uploaded to Netlify as a zip of the <code>docs/</code> folder.
+    Every upload is a separate deploy with its own log.</p>
+  <p><strong>Keys and spending.</strong> The OpenRouter key exists only as a Supabase secret, never in the browser. I scanned the whole Git history (39 commits) for secret-key patterns (OpenRouter, Anthropic, Supabase secret/service-role, JWTs):
+    the only matches are the placeholder in <code>.env.example</code> and the two keys that are public by design (the Supabase publishable key and the PostHog token). <code>.env</code> was never committed.
+    The AI key has a hard <strong>$2 credit limit</strong>; spend in the last 30 days was <strong>$0.07</strong>.</p>
+  <img src="margins-build5-spend-cap.png" alt="OpenRouter key margins_live with a $2 credit limit and $0.07 spent in the last 30 days" style="width:100%; height:auto; margin-bottom:20px; border:1px solid #e5e7eb; border-radius:8px;" />
+  <p><strong>Logs.</strong> Build/deploy logs are in Netlify (each deploy shows who started it, where it went live, its ID and its log). Runtime logs are in Supabase: every AI request to <code>smart-task</code> appears with its time and status (200 = success), plus sign-in and database logs.</p>
+  <img src="margins-build5-deploy-log.png" alt="Netlify production deploy details: started by Netlify Drop, production, deploy ID and build log" style="width:100%; height:auto; margin-bottom:20px; border:1px solid #e5e7eb; border-radius:8px;" />
+  <img src="margins-build5-runtime-logs.png" alt="Supabase Edge Function logs for smart-task showing POST requests with status 200" style="width:100%; height:auto; margin-bottom:20px; border:1px solid #e5e7eb; border-radius:8px;" />
+  <p><strong>Rollback test.</strong> With a newer deploy live, I published the previous deploy from Netlify's deploy list and timed it: <strong>under 5 seconds</strong> to roll back. I confirmed the live page had changed back, then republished the newer deploy.</p>
+  <img src="margins-build5-rollback.png" alt="Netlify deploy list after the rollback: the earlier production deploy is live and the newer one is a preview" style="width:100%; height:auto; margin-bottom:20px; border:1px solid #e5e7eb; border-radius:8px;" />
+  <p><strong>Someone else, unassisted.</strong> An outside tester opened the Netlify link on their own with a one-sentence goal and no coaching. PostHog recorded the session on <code>margins-editor.netlify.app</code>: they started the demo and moved through Manuscript, Glossary and History, each with a session replay. They reported completing the workflow easily and had no feedback.</p>
+  <img src="margins-build5-outside-test.png" alt="PostHog events from an outside tester on margins-editor.netlify.app: demo_started, then clicks on Glossary, History and Home, with replay buttons" style="width:100%; height:auto; margin-bottom:20px; border:1px solid #e5e7eb; border-radius:8px;" />
 
   <h3>Build 4: Testing the AI review's output quality (Track A)</h3>
   <p>
@@ -248,6 +269,15 @@
     All 10 checks passed. Details in <a href="https://github.com/building-with-ai-f26/margins/blob/main/SECURITY.md">SECURITY.md</a>.
   </p>
   <img src="margins-build3-security-test.png" alt="Security test results: all 10 checks passed, every attempt by the second account refused" style="width:100%; height:auto; margin-bottom:20px; border:1px solid #e5e7eb; border-radius:8px;" />
+
+  <h3>4. PostHog events from the live app</h3>
+  <p>
+    PostHog's activity view for the live app (building-with-ai-f26.github.io/margins/app/) on Nov 23, right after launch: a new visitor
+    submits the sign-in form, <code>account_created</code> and <code>signed_in</code> fire, then they click into the manuscript, click
+    <em>Run review</em>, and <code>ai_call</code> and <code>review_run</code> follow. The ▶ button on each row opens that visit's session replay.
+    Visitors are anonymous IDs; emails aren't sent to PostHog.
+  </p>
+  <img src="margins-build3-posthog-events.png" alt="PostHog activity list showing account_created, signed_in, review_run and ai_call events from the live Margins app, each with a session replay button" style="width:100%; height:auto; margin-bottom:20px; border:1px solid #e5e7eb; border-radius:8px;" />
 
   <h3>Build 2 Walkthrough</h3>
 
@@ -345,19 +375,21 @@
       </ul>
 
       <h3>3. How It Works Under the Hood & Riskiest Assumption (Week 2+)</h3>
+      <p><strong>Final PRD (v5) — where Margins stands:</strong> Margins is live and usable by strangers without help. The core job works end to end: add a draft, build a Glossary, run a review, and fix problems in one click with undo and version history. The riskiest assumption — that AI can find real contradictions without burying authors in noise — held up in testing (39/40, zero invented conflicts), with two open gaps: it still misses some story conflicts (a dead character who reappears, an object that shouldn't be there), and an outside reviewer found the suggestion wording a little machine-like. <strong>Next:</strong> raise recall on story conflicts, write suggestions in an editor's voice, add email verification and password reset, and test on full-length chapters.</p>
       <p><strong>Biggest Risk (PRD v4):</strong> Testing showed the risk was less "the AI invents problems" than "the AI misses real ones or hands back fixes that don't work". After four rounds on a 10-manuscript test set, invented conflicts dropped to zero and every suggestion comes with a working fix (39/40). The remaining risk is <strong>missed story conflicts</strong> (a dead character who reappears, an object that shouldn't be there), so the next change is aimed at recall, not more filtering. <strong>Changes from the evidence:</strong> the review now uses gpt-4.1-mini for both checks, treats the manuscript as data (it ignores instructions hidden inside), reports contradictions even when a story reason could explain them, checks spelling first, offers number-changing options for timeline conflicts, and drops fixes that would make the text worse.</p>
       <p><strong>Biggest Risk (PRD v3):</strong> Still that the AI flags noise instead of real conflicts. <strong>Build 3 change:</strong> suggestions are now conflict-only. The AI must quote two places that disagree (or text that disagrees with the Glossary), and anything else is dropped. Each conflict comes with options (for example "Green eyes" / "Blue eyes") so the author decides which is right, and PostHog tracks which options authors choose or dismiss.</p>
       <p><strong>Biggest Risk (PRD v2):</strong> The AI invents contradictions that aren't in the text, or flags so many minor or intentional choices (flashbacks, time passing) that authors stop trusting the suggestions.</p>
       <p><strong>How Build 2 tests it:</strong> Every AI suggestion must quote the exact words from the manuscript. Margins checks each quote against the text and drops any suggestion whose quote can't be found, then highlights the real words so the author can judge in context. AI suggestions sit beside free rule-based checks, and the author approves or dismisses each one, so I can see how many AI suggestions are useful versus noise. In the first real tests, a 1,470-word excerpt returned 7 suggestions and a 580-word excerpt returned 14. The AI suggestions quoted real passages, but some were not real contradictions (for example, "Lily's Age" only restated that Lily is 13). That confirms the risk: the next build needs a stricter prompt and a way to measure how many AI suggestions authors dismiss.</p>
       <p><strong>How the app works:</strong> The author pastes or uploads a manuscript (.docx or .txt) → saves it as a numbered draft → the app sends the text (and the author's Story Bible) to an AI model with instructions to return characters, plotlines or continuity issues as structured data with exact quotes → the app verifies the quotes, merges in rule-based checks, and shows a tabbed report → approving a suggestion can update the Story Bible, and every draft and Story Bible change is kept in a version history. Run locally, the app talks to a small Python server (<code>server.py</code>) on the author's computer, which reads the OpenRouter API key from a private <code>.env</code> file and calls <code>openai/gpt-4o-mini</code>; the key never reaches the browser or GitHub. The Claude-hosted version uses Claude instead and saves each author's work privately to their account. <em>(PRD v2. In Build 3 the "Story Bible" was renamed the Glossary, and the public site gained AI through Supabase; see section 5.)</em></p>
 
-      <h3>5. Hosting, Database &amp; Security (PRD v3)</h3>
+      <h3>5. Hosting, Database &amp; Security (PRD v5, final)</h3>
       <ul>
-        <li><strong>Hosting:</strong> GitHub Pages serves the Product Page and the app from the <code>docs/</code> folder at <a href="https://building-with-ai-f26.github.io/margins/app/">building-with-ai-f26.github.io/margins/app/</a>. It's free, needs no build step, and works on phones.</li>
+        <li><strong>Hosting:</strong> Netlify serves the Product Page and the app at <a href="https://margins-editor.netlify.app/app/">margins-editor.netlify.app/app</a> (since Build 5), with deploy logs and one-click rollback; GitHub Pages still mirrors the same <code>docs/</code> folder. It is free, needs no build step, and works on phones.</li>
         <li><strong>Sign-in:</strong> Supabase Auth with email + password. I chose passwords over magic links because Supabase's built-in email only sends 2 emails an hour, and turned "Confirm email" off for the class test.</li>
         <li><strong>Database:</strong> Supabase Postgres. Each saved item (drafts, Glossary, history, reports, the auto-saved working copy) is one row in a <code>docs</code> table with the owner's user ID. Row-level security means a signed-in person can only read, add, change or delete their own rows, and signed-out visitors can't read the table at all.</li>
         <li><strong>AI:</strong> a Supabase Edge Function (<code>smart-task</code>) calls OpenRouter (<code>openai/gpt-4.1-mini</code> since Build 4, chosen by the quality test; <code>gpt-4o-mini</code> before). The API key is a Supabase secret, so it never reaches the browser or GitHub. The function only works for signed-in users, allows 60 AI requests per person per day (30 reviews: each review is one grammar request and one story-conflict request), only accepts the two approved models, and caps request size; the OpenRouter key also has a $2 spending cap.</li>
-        <li><strong>Why Supabase and not Netlify:</strong> Netlify could host the pages and an AI function, but Margins also needs accounts and a locked-down database. Supabase gives sign-in, the database with row-level security, and the AI function in one free project, while GitHub Pages keeps hosting the site.</li>
+        <li><strong>Why Netlify + Supabase:</strong> Supabase gives sign-in, a locked-down database and the AI function in one free project; Netlify hosts the pages and adds what GitHub Pages lacks for launch: per-deploy logs and a rollback that takes seconds. I first chose Supabase over Netlify for the backend (Build 3), then added Netlify for hosting in Build 5 when rollback became a requirement.</li>
+        <li><strong>Operations (Build 5):</strong> AI key capped at $2 in OpenRouter; no secret keys in browser code or Git history (full-history scan); runtime logs in Supabase; rollback tested at under 5 seconds; one outside tester completed the workflow unassisted, tracked in PostHog.</li>
         <li><strong>Security:</strong> full audit in <a href="https://github.com/building-with-ai-f26/margins/blob/main/SECURITY.md">SECURITY.md</a>. Proof: the <a href="app/security-test.html">security test page</a> signs in as a second account and tries to read, overwrite and delete the first account's work. Every attempt is refused. Session replays mask the manuscript text and all typed input.</li>
         <li><strong>Analytics:</strong> PostHog and session replay stay on the live Product Page and app (events include demo started, account created, signed in, review run, AI call with cost, option chosen, suggestion dismissed and draft saved).</li>
       </ul>
@@ -366,15 +398,15 @@
       <div class="grid-2">
         <div class="stat-box">
           <div class="stat-label">Cumulative Build Spend</div>
-          <div class="stat-value">Existing ChatGPT + Claude subscriptions; $0 extra</div>
+          <div class="stat-value">Existing ChatGPT + Claude subscriptions; AI usage $0.07 in the last 30 days (OpenRouter, capped at $2); Supabase, Netlify, GitHub Pages and PostHog on free tiers: $0</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Est. Cost Per User Run</div>
           <div class="stat-value">$0.00086 per AI review (measured: 580-word excerpt, gpt-4o-mini via OpenRouter); rule checks $0. Build 4 (gpt-4.1-mini, 2 requests per review): measured $0.00085 per review on the 10 test excerpts, so roughly $0.002–$0.005 for a real chapter. Max per user per day: 30 reviews ≈ $0.15. Hosting and database: $0 (GitHub Pages + Supabase free tier)</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">User Evidence (Analytics from Build 2)</div>
-          <div class="stat-value">PostHog installed Nov 16; collecting</div>
+          <div class="stat-label">User Evidence (PostHog)</div>
+          <div class="stat-value">Tracking since Nov 16 on both hosts: sign-ups, sign-ins, demos, reviews, AI calls with cost, fixes chosen, with session replay. An outside reviewer tried it in Build 4; an outside tester completed it unassisted in Build 5.</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Sponsor Call (Week 6)</div>
@@ -411,6 +443,7 @@
       <div class="log-entry">
         <h3>Build 3 · Build.exe: The Core Workflow (Due Nov 23)</h3>
         <ul>
+          <li><strong>Resubmission (Dec 4–5):</strong> took a database backup (CSV export, kept off GitHub); audited supabase-js and mammoth with npm audit, which found a moderate advisory in mammoth 1.6.0, so both libraries are now upgraded, pinned and served from the Margins site; ran an agent security review (8 findings, 3 fixed, 3 accepted, 2 logged as next steps); added a per-account save limit (3,000 items / 25 MB) enforced in the database; added a PostHog events screenshot to the walkthrough. Details in <a href="https://github.com/building-with-ai-f26/margins/blob/main/SECURITY.md">SECURITY.md</a>.</li>
           <li><strong>What shipped:</strong> Margins is live with real accounts. Authors sign up with email + password (Supabase), their work saves to a Supabase database locked to their account by row-level security, and AI reviews run on the public site through a Supabase function that keeps the API key secret and limits each person to 30 a day. The review was rebuilt around real conflicts: five big tabs (Grammar &amp; punctuation, Characters, Plot, Timeline, Details &amp; names) plus Glossary conflicts, options that fix the text in one click, Undo and Recent changes, an auto-saved working copy, and drafts saved only when the author chooses. "Story Bible" became the Glossary, filled by Scan to Add to Glossary. The home page offers Sign in or See how it works (a 1,000-word demo that saves nothing). Added SECURITY.md, a live security test page, Shipping and Ask me first sections in AGENTS.md, and PRD v3.</li>
           <li><strong>Security test:</strong> a second account tried to list, read, overwrite, edit and delete the first account's work, and a signed-out visitor tried to read the data and use the AI. All were refused (screenshot submitted).</li>
           <li><strong>What broke / changed in PRD:</strong> Supabase's built-in email allows only 2 emails an hour, so magic-link sign-in wasn't practical; I switched to email + password with confirmation off. The AI function name came out as <code>smart-task</code> instead of the name I planned, and the app was updated to match. A stray backslash typed into the code broke the whole app once; that became a rule in AGENTS.md. On the live site, one review asked the AI for grammar and conflicts at once and it returned only grammar fixes, so I split it into two focused requests. A bug also switched the AI off after a page refresh; it was fixed and retested live. The PRD moved from approving or dismissing suggestions to choosing between options that fix the text.</li>
@@ -435,9 +468,12 @@
       <div class="log-entry">
         <h3>Build 5 · Ship.installer: Launch Ops, Rollback Check & 2-Min Video (Due Dec 7)</h3>
         <ul>
-          <li><strong>Launch Ops & Safety:</strong> [Verified no exposed keys, set spend cap, tested 2-minute rollback]</li>
-          <li><strong>2-Minute Video & Final Polish:</strong> [Link/embed above]</li>
-          <li><strong>Cost & time this week:</strong> Actual spend and hours to be entered by the builder</li>
+          <li><strong>What shipped:</strong> Margins deployed to Netlify (<a href="https://margins-editor.netlify.app/app/">margins-editor.netlify.app/app</a>), linked from this page; a new look (parchment, sepia and rust, a hand-drawn feathered quill, a title-page home with a clear four-step "How it works"); a 2-minute captioned demo video (above); PRD v5.</li>
+          <li><strong>Launch ops & safety:</strong> full Git-history scan: no secret keys ever committed, only the <code>.env.example</code> placeholder and the two public keys; OpenRouter key capped at $2 ($0.07 spent in 30 days); deploy logs in Netlify, runtime logs in Supabase; rollback tested at under 5 seconds; the AI function only accepts requests from the Margins sites.</li>
+          <li><strong>Unassisted test:</strong> an outside tester used the Netlify link with no coaching; PostHog recorded the session (demo started, Manuscript, Glossary, History) and they reported no problems.</li>
+          <li><strong>What I learned:</strong> "hosting" is two things: where the pages live (Netlify) and where the data and AI live (Supabase). Rollback is a reason to pick a host, not an afterthought. Making the app look less AI-generated meant removing things (gradients, icon cards, extra copy), not adding them.</li>
+          <li><strong>What broke:</strong> Netlify couldn't import the repo because it belongs to the course organization (GitHub sent an approval request instead), so I deploy by uploading a zip. My second deploy first landed as a "Deploy Preview", which was confusing until I published it. Netlify's "Powered by Netlify" badge covered the Suggestions buttons, fixed with extra bottom space. The Build 3 fix upload planned for Dec 5 was missed and went up with this build instead.</li>
+          <li><strong>Cost & time this week:</strong> $0.07 of AI usage (OpenRouter, last 30 days); hosting $0. Time: about 4–5 hours.</li>
         </ul>
       </div>
     </section>
