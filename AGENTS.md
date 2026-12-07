@@ -55,13 +55,14 @@
 9. **Don't redesign what wasn't asked for** *(born from a real mistake)*: asked to add features, the agent restyled the Product Page (new fonts, columns, dark mode) away from the course template. Keep the Product Page on the template, and change visuals only when the human asks.
 
 ## 4. Shipping
-- **Where it lives:** GitHub Pages publishes the `docs/` folder of the `main` branch. Product Page: https://building-with-ai-f26.github.io/margins/ · App: https://building-with-ai-f26.github.io/margins/app/ · Supabase project `gchfavopupbaacjbrcoh` (sign-in, database, `smart-task` function).
-- **How to ship a change to the app or Product Page:** upload the changed files to the same folder on GitHub (Add file → Upload files), commit to `main` with a short message, wait 1–2 minutes, then hard-refresh the live page (Cmd + Shift + R).
+- **Where it lives:** Netlify (main): https://margins-editor.netlify.app/ and /app/. GitHub Pages also publishes the `docs/` folder of `main`: https://building-with-ai-f26.github.io/margins/ · Supabase project `gchfavopupbaacjbrcoh` (sign-in, database, `smart-task` function).
+- **How to ship a change to the app or Product Page:** (1) upload the changed files to the same folder on GitHub and commit to `main`; (2) zip the whole `docs/` folder and drop the zip on Netlify (margins-editor → Drop new files); (3) hard-refresh https://margins-editor.netlify.app/app/ and check sign-in and a review. GitHub Pages updates by itself after step 1.
+- **Rollback (under 2 minutes, tested at under 5 seconds):** Netlify → Activity → Deploys → **⋯** on the last good deploy → **Publish deploy**. Then fix the files on GitHub and ship again.
 - **How to ship a database change:** paste the SQL into Supabase → SQL Editor → Run, then copy it into `supabase/schema.sql` so the repo matches.
 - **How to ship an AI function change:** Supabase → Edge Functions → `smart-task` → Code → paste → Deploy. Keep "Verify JWT" off (the function checks sign-in itself). Copy the code into `supabase/functions/smart-task/index.ts`.
 - **Secrets:** the OpenRouter key is only in Supabase → Edge Functions → Secrets (`OPENROUTER_API_KEY`) and in the local, git-ignored `.env`. The publishable key (`sb_publishable_…`) and the PostHog `phc_` token are public and may be in the page.
 - **After every ship, check on the live site (and once from a phone):** sign in, review the sample, reload and see the work is still there, run the security test page, and confirm PostHog shows the new events and a session replay.
-- **Rollback:** on GitHub, open the file → History → open the last good version → copy it back and commit. For the function, redeploy the previous code from the repo copy.
+- **Rollback on GitHub Pages:** open the file → History → open the last good version → copy it back and commit. For the AI function, redeploy the previous code from the repo copy.
 
 ## 5. Ask me first
 Stop and ask the human before you:

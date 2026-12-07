@@ -84,6 +84,14 @@ A database trigger (`docs_save_limit`, in `supabase/schema.sql`) runs before eve
 
 Over the limit, the save is refused with a clear message ("Save limit reached: each Margins account can keep up to 3,000 saved items."), which the app shows to the author. Because it's in the database, it can't be skipped by changing the page. **Tested** on a copy of the table: item 3,001 was refused, updating an existing item still worked, and a second account was unaffected. Together with the 60-a-day AI limit, one account can no longer use up the free-tier database or the AI budget.
 
+## December 7 update (Build 5: shipping)
+
+- **Hosting:** the site now also runs on Netlify (`margins-editor.netlify.app`). The AI function's allowed origins were updated to add exactly that address; nothing else changed.
+- **No secrets in Git history:** I scanned all 39 commits (`git log --all -p`) for OpenRouter, Anthropic, Supabase secret/service-role and JWT patterns. The only matches were the placeholder in `.env.example` and the two public-by-design keys (Supabase publishable key, PostHog token). `.env` was never committed.
+- **No secrets in browser code:** the pages contain only the publishable key and the PostHog token; the OpenRouter key exists only as a Supabase secret.
+- **Spending cap:** the OpenRouter key `margins_live` has a hard $2 credit limit (spend in the last 30 days: $0.07), on top of the 60-requests-a-day limit per account.
+- **Logs and rollback:** deploy logs in Netlify, runtime logs in Supabase (Edge Functions → smart-task → Logs). Rolling back to the previous Netlify deploy took under 5 seconds.
+
 ## The proof: second-account test
 
 The **security test page** (`docs/app/security-test.html`) runs against the live Supabase project:
